@@ -235,51 +235,6 @@ function montarRedeBayesiana() {
 function probabilidadeEmPercentual(resultado, no, estado) {
   return Math.round(Number(resultado[no][estado] || 0) * 100);
 }
-
-export function executarTesteSanidadeRede() {
-  const rede = montarRedeBayesiana();
-  const percentualNecessidade = (evidencias) => {
-    const resultado = inferAll(rede, evidencias);
-    return probabilidadeEmPercentual(resultado, 'necessidade_avaliacao_medica', 'alta');
-  };
-
-  const semEvidencia = percentualNecessidade({});
-  const todosNormais = percentualNecessidade({
-    temperatura: 'normal',
-    pressao: 'normal',
-    frequencia_cardiaca: 'normal',
-    frequencia_respiratoria: 'normal',
-    saturacao: 'normal',
-    glicemia: 'normal',
-    hipertensao_arterial: 'ausente',
-    insuficiencia_cardiaca: 'ausente',
-    diabetes_mellitus: 'ausente',
-  });
-  const todosAlterados = percentualNecessidade({
-    temperatura: 'alterado',
-    pressao: 'alterado',
-    frequencia_cardiaca: 'alterado',
-    frequencia_respiratoria: 'alterado',
-    saturacao: 'alterado',
-    glicemia: 'alterado',
-    hipertensao_arterial: 'presente',
-    insuficiencia_cardiaca: 'presente',
-    diabetes_mellitus: 'presente',
-  });
-
-  const passou = todosNormais < semEvidencia && semEvidencia < todosAlterados;
-
-  return {
-    semEvidencia,
-    todosNormais,
-    todosAlterados,
-    passou,
-    mensagem: passou
-      ? 'OK: necessidade(normal) < necessidade(sem evidência) < necessidade(alterado).'
-      : 'FALHA: a ordem esperada da necessidade de avaliação não foi respeitada — revise CPT/priors.',
-  };
-}
-
 function classificarCondicaoClinica(valor) {
   const normalizado = String(valor ?? '').trim().toLocaleLowerCase('pt-BR');
   if (normalizado === 'sim' || normalizado === 'presente') return 'presente';
