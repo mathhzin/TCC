@@ -36,10 +36,6 @@ function erroJson(string $mensagem, int $status = 400): void
     responderJson(['erro' => $mensagem], $status);
 }
 
-// ------------------------------------------------------------------
-// JWT (HS256) minimalista — suficiente para o escopo deste projeto.
-// ------------------------------------------------------------------
-
 function base64UrlEncode(string $dados): string
 {
     return rtrim(strtr(base64_encode($dados), '+/', '-_'), '=');

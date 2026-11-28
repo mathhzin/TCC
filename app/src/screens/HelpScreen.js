@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -44,7 +45,8 @@ const CAMPOS = [
 
 export default function HelpScreen({ navigation }) {
   const { cores } = useTema();
-  const estilos = criarEstilos(cores);
+  const { width } = useWindowDimensions();
+  const estilos = criarEstilos(cores, width < 600);
 
   return (
     <View style={estilos.tela}>
@@ -63,20 +65,20 @@ export default function HelpScreen({ navigation }) {
 
       <ScrollView contentContainerStyle={estilos.conteudo}>
         <View style={estilos.introducao}>
-          <Text style={estilos.titulo}>Preencher o questionário</Text>
+          <Text style={estilos.titulo}>Como preencher</Text>
           <Text style={estilos.textoIntroducao}>
-            Confira os valores nos aparelhos e digite cada um no campo correspondente.
-            Se estiver preenchendo para outra pessoa, confirme que selecionou o idoso correto.
+            Olhe o aparelho e digite o número que aparece. Se não souber um valor,
+            pode deixar o campo em branco. Se estiver ajudando alguém, confira se
+            a pessoa certa está selecionada.
           </Text>
         </View>
 
         <View style={estilos.secao}>
-          <Text style={estilos.tituloSecao}>Valores de exemplo</Text>
+          <Text style={estilos.tituloSecao}>Exemplos de valores</Text>
           <Text style={estilos.textoSecao}>
-            Os exemplos abaixo mostram o formato de cada resposta. Não os use como valores
-            da avaliação: informe somente o que foi medido. Nos campos de valor único,
-            digite apenas o número; não precisa escrever a unidade. Para pressão, informe
-            os dois números separados por barra, por exemplo, 120/80.
+            Os exemplos mostram como escrever cada medida. Informe o valor que
+            foi medido, não o exemplo. Digite somente os números. Para pressão,
+            digite os dois números separados por uma barra, como 120/80.
           </Text>
         </View>
 
@@ -96,11 +98,10 @@ export default function HelpScreen({ navigation }) {
         </View>
 
         <View style={estilos.secao}>
-          <Text style={estilos.tituloSecao}>Campos sem medição</Text>
+          <Text style={estilos.tituloSecao}>Quando não souber uma medida</Text>
           <Text style={estilos.textoSecao}>
-            Pode deixar um campo vazio quando não tiver esse valor. O aplicativo calcula
-            uma estimativa aproximada usando as respostas disponíveis. Depois de enviar,
-            consulte os registros pelo botão Histórico.
+            Deixe o campo em branco se não tiver a medida. Depois de enviar as
+            respostas, você pode consultar os registros no botão Histórico.
           </Text>
         </View>
 
@@ -116,7 +117,7 @@ export default function HelpScreen({ navigation }) {
   );
 }
 
-function criarEstilos(cores) {
+function criarEstilos(cores, compacto) {
   return StyleSheet.create({
     tela: {
       flex: 1,
@@ -132,14 +133,14 @@ function criarEstilos(cores) {
       borderBottomColor: cores.borda,
     },
     botaoVoltar: {
-      width: 40,
-      height: 44,
+      width: 48,
+      height: 48,
       justifyContent: 'center',
     },
     tituloHeader: {
       flex: 1,
       color: cores.texto,
-      fontSize: 18,
+      fontSize: 20,
       fontWeight: '700',
       marginLeft: 8,
     },
@@ -147,10 +148,9 @@ function criarEstilos(cores) {
       width: 40,
     },
     conteudo: {
+      flexGrow: 1,
       width: '100%',
-      maxWidth: 760,
-      alignSelf: 'center',
-      paddingHorizontal: 22,
+      paddingHorizontal: compacto ? 14 : 32,
       paddingTop: 24,
       paddingBottom: 40,
     },
@@ -159,27 +159,27 @@ function criarEstilos(cores) {
     },
     titulo: {
       color: cores.texto,
-      fontSize: 26,
-      lineHeight: 33,
+      fontSize: 30,
+      lineHeight: 38,
       fontWeight: '700',
       marginBottom: 10,
     },
     textoIntroducao: {
       color: cores.textoSecundario,
-      fontSize: 15,
-      lineHeight: 23,
+      fontSize: 18,
+      lineHeight: 28,
     },
     secao: {
       marginBottom: 24,
     },
     tituloSecao: {
       color: cores.texto,
-      fontSize: 18,
+      fontSize: 22,
       fontWeight: '700',
       marginBottom: 10,
     },
     campo: {
-      paddingVertical: 13,
+      paddingVertical: 17,
       borderBottomWidth: 1,
       borderBottomColor: cores.borda,
     },
@@ -196,24 +196,24 @@ function criarEstilos(cores) {
     },
     tituloCampo: {
       color: cores.texto,
-      fontSize: 15,
+      fontSize: 17,
       fontWeight: '700',
       marginBottom: 3,
     },
     exemploCampo: {
       color: cores.acento,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '600',
     },
     detalheCampo: {
       color: cores.textoSecundario,
-      fontSize: 14,
-      lineHeight: 21,
+      fontSize: 16,
+      lineHeight: 25,
     },
     textoSecao: {
       color: cores.textoSecundario,
-      fontSize: 14,
-      lineHeight: 22,
+      fontSize: 17,
+      lineHeight: 27,
     },
     aviso: {
       flexDirection: 'row',
@@ -226,8 +226,8 @@ function criarEstilos(cores) {
     textoAviso: {
       flex: 1,
       color: cores.texto,
-      fontSize: 13,
-      lineHeight: 20,
+      fontSize: 16,
+      lineHeight: 25,
     },
   });
 }

@@ -21,13 +21,33 @@ if (!$idosoId || !is_array($respostas)) {
 
 try {
     $pdo = conectarBanco();
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS vinculos_cuidadores (
+            cuidador_id CHAR(36) NOT NULL,
+            idoso_id CHAR(36) NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (cuidador_id, idoso_id)
+         ) ENGINE=InnoDB'
+    );
 
     if ($usuarioLogado['tipo'] === 'cuidador') {
-        $stmt = $pdo->prepare('SELECT id, cuidador_id FROM usuarios WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => $idosoId]);
-        $idoso = $stmt->fetch();
-
-        if (!$idoso || $idoso['cuidador_id'] !== $usuarioLogado['id']) {
+        $stmt = $pdo->prepare(
+            'SELECT u.id
+             FROM usuarios u
+             LEFT JOIN vinculos_cuidadores v
+               ON v.idoso_id = u.id AND v.cuidador_id = :cuidador_id
+             WHERE u.id = :idoso_id
+               AND u.tipo = :tipo
+               AND (u.cuidador_id = :cuidador_id_antigo OR v.cuidador_id IS NOT NULL)
+             LIMIT 1'
+        );
+        $stmt->execute([
+            'cuidador_id' => $usuarioLogado['id'],
+            'cuidador_id_antigo' => $usuarioLogado['id'],
+            'idoso_id' => $idosoId,
+            'tipo' => 'idoso',
+        ]);
+        if (!$stmt->fetch()) {
             erroJson('Você não tem permissão para preencher dados desse idoso.', 403);
         }
     } elseif ($usuarioLogado['tipo'] === 'idoso' && $usuarioLogado['id'] !== $idosoId) {

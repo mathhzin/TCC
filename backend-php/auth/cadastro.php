@@ -29,12 +29,31 @@ if (strlen($cpf) !== 11) {
 try {
     $pdo = conectarBanco();
 
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS vinculos_cuidadores (
+            cuidador_id CHAR(36) NOT NULL,
+            idoso_id CHAR(36) NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (cuidador_id, idoso_id),
+            CONSTRAINT fk_vinculos_cuidador FOREIGN KEY (cuidador_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+            CONSTRAINT fk_vinculos_idoso FOREIGN KEY (idoso_id) REFERENCES usuarios(id) ON DELETE CASCADE
+         ) ENGINE=InnoDB'
+    );
+
     if ($tipo === 'idoso' && $modo === 'vincular') {
         if (!$cuidadorId) {
             erroJson('cuidadorId é obrigatório para vincular um idoso existente.');
         }
 
-        $stmt = $pdo->prepare('SELECT id, nome, cpf, tipo, cuidador_id FROM usuarios WHERE cpf = :cpf AND tipo = :tipo LIMIT 1');
+        $usuarioLogado = exigirAutenticacao();
+        if ($usuarioLogado['tipo'] !== 'cuidador' || $usuarioLogado['id'] !== $cuidadorId) {
+            erroJson('Você não pode vincular este idoso.', 403);
+        }
+        if (!$senha) {
+            erroJson('A senha do idoso é obrigatória para realizar a vinculação.');
+        }
+
+        $stmt = $pdo->prepare('SELECT id, nome, cpf, senha_hash, tipo, cuidador_id FROM usuarios WHERE cpf = :cpf AND tipo = :tipo LIMIT 1');
         $stmt->execute(['cpf' => $cpf, 'tipo' => 'idoso']);
         $idoso = $stmt->fetch();
 
@@ -42,14 +61,17 @@ try {
             erroJson('Nenhum idoso encontrado com esse CPF.', 404);
         }
 
-        if ($idoso['cuidador_id'] && $idoso['cuidador_id'] !== $cuidadorId) {
-            erroJson('Esse idoso já está vinculado a outro cuidador.', 409);
+        if (!password_verify($senha, $idoso['senha_hash'])) {
+            erroJson('CPF ou senha do idoso inválidos.', 401);
         }
 
-        $stmt = $pdo->prepare('UPDATE usuarios SET cuidador_id = :cuidador_id WHERE id = :id');
+        $stmt = $pdo->prepare(
+            'INSERT IGNORE INTO vinculos_cuidadores (cuidador_id, idoso_id)
+             VALUES (:cuidador_id, :idoso_id)'
+        );
         $stmt->execute([
             'cuidador_id' => $cuidadorId,
-            'id' => $idoso['id'],
+            'idoso_id' => $idoso['id'],
         ]);
 
         $usuario = [
@@ -102,6 +124,17 @@ try {
         'tipo'        => $tipo,
         'cuidador_id' => $cuidadorIdFinal,
     ]);
+
+    if ($tipo === 'idoso' && $cuidadorIdFinal) {
+        $stmt = $pdo->prepare(
+            'INSERT IGNORE INTO vinculos_cuidadores (cuidador_id, idoso_id)
+             VALUES (:cuidador_id, :idoso_id)'
+        );
+        $stmt->execute([
+            'cuidador_id' => $cuidadorIdFinal,
+            'idoso_id' => $id,
+        ]);
+    }
 
     $usuario = [
         'id'          => $id,

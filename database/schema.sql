@@ -24,6 +24,18 @@ CREATE TABLE IF NOT EXISTS usuarios (
 CREATE INDEX idx_usuarios_cuidador_id ON usuarios(cuidador_id);
 CREATE INDEX idx_usuarios_cpf ON usuarios(cpf);
 
+-- Relação de vários cuidadores com cada idoso
+CREATE TABLE IF NOT EXISTS vinculos_cuidadores (
+  cuidador_id CHAR(36) NOT NULL,
+  idoso_id    CHAR(36) NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (cuidador_id, idoso_id),
+  CONSTRAINT fk_vinculos_cuidador
+    FOREIGN KEY (cuidador_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  CONSTRAINT fk_vinculos_idoso
+    FOREIGN KEY (idoso_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- ----------------------------------------------------------
 -- Tabela de respostas do questionário de saúde
 -- ----------------------------------------------------------

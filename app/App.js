@@ -37,7 +37,6 @@ function Navegacao() {
         JSON.stringify(estado)
       );
     } catch (erro) {
-      // A navegação continua funcionando mesmo se o navegador bloquear o armazenamento.
     }
   }
 

@@ -4,7 +4,7 @@ export const CORES_CLARO = {
   superficie: '#FFFFFF',
   texto: '#20332F',
   textoSecundario: '#536762',
-  textoTerciario: '#74847F',
+  textoTerciario: '#5D6E68',
   borda: '#DCE6E2',
   bordaInput: '#C8D6D1',
   botao: '#176B5B',

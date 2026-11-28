@@ -9,14 +9,12 @@ export function ThemeProvider({ children }) {
   const [modoEscuro, setModoEscuro] = useState(false);
   const [pronto, setPronto] = useState(false);
 
-  // Carrega a preferência salva assim que o app abre
   useEffect(() => {
     (async () => {
       try {
         const salvo = await AsyncStorage.getItem(CHAVE_ARMAZENAMENTO);
         if (salvo === 'escuro') setModoEscuro(true);
-      } catch (erro) {
-        // Se não conseguir ler, apenas segue com o tema claro (padrão)
+      } catch {
       } finally {
         setPronto(true);
       }
@@ -28,15 +26,12 @@ export function ThemeProvider({ children }) {
     setModoEscuro(novoValor);
     try {
       await AsyncStorage.setItem(CHAVE_ARMAZENAMENTO, novoValor ? 'escuro' : 'claro');
-    } catch (erro) {
-      // Se falhar ao salvar, o app continua funcionando, só não vai lembrar
-      // a escolha na próxima vez que abrir.
+    } catch {
     }
   }
 
   const cores = modoEscuro ? CORES_ESCURO : CORES_CLARO;
 
-  // Evita um "flash" com o tema errado enquanto carrega a preferência salva
   if (!pronto) return null;
 
   return (

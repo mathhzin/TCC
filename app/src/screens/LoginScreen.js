@@ -81,6 +81,9 @@ export default function LoginScreen({ navigation }) {
         </View>
 
         <Text style={estilos.titulo}>Entrar</Text>
+        <Text style={estilos.instrucao}>
+          Digite seu CPF e sua senha para acessar sua conta.
+        </Text>
 
         <View style={estilos.grupo}>
           <Text style={estilos.rotulo}>CPF</Text>
@@ -88,6 +91,7 @@ export default function LoginScreen({ navigation }) {
             style={estilos.input}
             placeholder="000.000.000-00"
             placeholderTextColor={cores.textoTerciario}
+            accessibilityLabel="CPF"
             keyboardType="numeric"
             value={cpf}
             onChangeText={(valor) => setCpf(formatarCpf(valor))}
@@ -101,6 +105,7 @@ export default function LoginScreen({ navigation }) {
             style={estilos.input}
             placeholder="••••••••"
             placeholderTextColor={cores.textoTerciario}
+            accessibilityLabel="Senha"
             secureTextEntry
             value={senha}
             onChangeText={setSenha}
@@ -140,7 +145,7 @@ function criarEstilos(cores) {
       flexGrow: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      paddingHorizontal: 24,
+      paddingHorizontal: 16,
       paddingVertical: 24,
     },
     card: {
@@ -165,37 +170,43 @@ function criarEstilos(cores) {
       marginBottom: 16,
     },
     botaoVoltar: {
-      minHeight: 36,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,
     },
     textoVoltar: {
       color: cores.textoSecundario,
-      fontSize: 13,
+      fontSize: 16,
     },
     rotuloTema: {
-      fontSize: 12,
+      fontSize: 14,
       color: cores.textoSecundario,
     },
     botaoTema: {
-      width: 36,
-      height: 36,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
     titulo: {
-      fontSize: 25,
+      fontSize: 30,
       fontWeight: '700',
       color: cores.texto,
       textAlign: 'left',
-      marginBottom: 24,
+      marginBottom: 8,
+    },
+    instrucao: {
+      color: cores.textoSecundario,
+      fontSize: 17,
+      lineHeight: 26,
+      marginBottom: 20,
     },
     grupo: {
       marginBottom: 18,
     },
     rotulo: {
-      fontSize: 14,
+      fontSize: 17,
       fontWeight: '600',
       color: cores.texto,
       marginBottom: 8,
@@ -206,29 +217,29 @@ function criarEstilos(cores) {
       borderColor: cores.bordaInput,
       borderRadius: 6,
       paddingHorizontal: 12,
-      minHeight: 48,
+      minHeight: 56,
       paddingVertical: 10,
-      fontSize: 16,
+      fontSize: 18,
       color: cores.texto,
     },
     botao: {
       backgroundColor: cores.botao,
       borderRadius: 6,
-      minHeight: 50,
+      minHeight: 58,
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: 8,
     },
     botaoTexto: {
       color: cores.botaoTexto,
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: '700',
     },
     link: {
       color: cores.textoSecundario,
       textAlign: 'center',
       marginTop: 20,
-      fontSize: 14,
+      fontSize: 16,
     },
     linkDestaque: {
       color: cores.texto,

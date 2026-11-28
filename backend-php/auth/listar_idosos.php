@@ -16,21 +16,35 @@ if (!$cuidadorId) {
     erroJson('Parâmetro cuidadorId é obrigatório.');
 }
 
-// Um usuário só pode listar os próprios idosos
-if ($usuarioLogado['id'] !== $cuidadorId) {
+if ($usuarioLogado['tipo'] !== 'cuidador' || $usuarioLogado['id'] !== $cuidadorId) {
     erroJson('Você não tem permissão para acessar esses dados.', 403);
 }
 
 try {
     $pdo = conectarBanco();
 
-    $stmt = $pdo->prepare(
-        "SELECT id, nome, cpf, created_at
-         FROM usuarios
-         WHERE cuidador_id = :cuidador_id AND tipo = 'idoso'
-         ORDER BY nome"
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS vinculos_cuidadores (
+            cuidador_id CHAR(36) NOT NULL,
+            idoso_id CHAR(36) NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (cuidador_id, idoso_id)
+         ) ENGINE=InnoDB'
     );
-    $stmt->execute(['cuidador_id' => $cuidadorId]);
+
+    $stmt = $pdo->prepare(
+        "SELECT DISTINCT u.id, u.nome, u.cpf, u.created_at
+         FROM usuarios u
+         LEFT JOIN vinculos_cuidadores v
+           ON v.idoso_id = u.id AND v.cuidador_id = :cuidador_id
+         WHERE u.tipo = 'idoso'
+           AND (u.cuidador_id = :cuidador_id_antigo OR v.cuidador_id IS NOT NULL)
+         ORDER BY u.nome"
+    );
+    $stmt->execute([
+        'cuidador_id' => $cuidadorId,
+        'cuidador_id_antigo' => $cuidadorId,
+    ]);
     $idosos = $stmt->fetchAll();
 
     responderJson(['idosos' => $idosos]);

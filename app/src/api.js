@@ -29,10 +29,10 @@ export const api = {
       corpo: { nome, cpf, senha, tipo, cuidadorId, modo },
     }),
 
-  vincularIdosoExistente: ({ cpf, cuidadorId, token }) =>
+  vincularIdosoExistente: ({ cpf, senha, cuidadorId, token }) =>
     chamarApi('/auth/cadastro.php', {
       metodo: 'POST',
-      corpo: { cpf, tipo: 'idoso', cuidadorId, modo: 'vincular' },
+      corpo: { cpf, senha, tipo: 'idoso', cuidadorId, modo: 'vincular' },
       token,
     }),
 

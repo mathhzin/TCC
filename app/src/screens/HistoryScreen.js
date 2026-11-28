@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -16,7 +17,8 @@ import { SOMBRA } from '../theme';
 export default function HistoryScreen({ route, navigation }) {
   const { idosoId, token, idosoNome } = route.params || {};
   const { cores, modoEscuro, alternarTema } = useTema();
-  const estilos = criarEstilos(cores);
+  const { width } = useWindowDimensions();
+  const estilos = criarEstilos(cores, width < 600);
 
   const [historico, setHistorico] = useState([]);
   const [carregando, setCarregando] = useState(Boolean(idosoId));
@@ -259,7 +261,7 @@ export default function HistoryScreen({ route, navigation }) {
   );
 }
 
-function criarEstilos(cores) {
+function criarEstilos(cores, compacto) {
   return StyleSheet.create({
     tela: {
       flex: 1,
@@ -276,8 +278,8 @@ function criarEstilos(cores) {
       ...SOMBRA,
     },
     botaoVoltar: {
-      width: 40,
-      height: 40,
+      width: 48,
+      height: 48,
       alignItems: 'flex-start',
       justifyContent: 'center',
     },
@@ -287,17 +289,17 @@ function criarEstilos(cores) {
     },
     titulo: {
       color: cores.texto,
-      fontSize: 19,
+      fontSize: 22,
       fontWeight: '700',
     },
     subtitulo: {
       color: cores.textoSecundario,
-      fontSize: 13,
+      fontSize: 16,
       marginTop: 2,
     },
     botaoAtualizar: {
-      width: 38,
-      height: 40,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -306,16 +308,15 @@ function criarEstilos(cores) {
       alignItems: 'center',
     },
     botaoTema: {
-      width: 38,
-      height: 40,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
     conteudo: {
+      flexGrow: 1,
       width: '100%',
-      maxWidth: 760,
-      alignSelf: 'center',
-      paddingHorizontal: 24,
+      paddingHorizontal: compacto ? 14 : 32,
       paddingTop: 22,
       paddingBottom: 40,
     },
@@ -327,28 +328,30 @@ function criarEstilos(cores) {
     },
     textoEstado: {
       color: cores.textoSecundario,
+      fontSize: 18,
+      textAlign: 'center',
+      lineHeight: 28,
+    },
+    ajuda: {
+      color: cores.textoTerciario,
       fontSize: 16,
       textAlign: 'center',
       lineHeight: 24,
     },
-    ajuda: {
-      color: cores.textoTerciario,
-      fontSize: 13,
-      textAlign: 'center',
-      lineHeight: 19,
-    },
     erro: {
       color: cores.perigo,
-      fontSize: 15,
-      lineHeight: 22,
+      fontSize: 17,
+      lineHeight: 26,
       textAlign: 'center',
     },
     botaoTentarNovamente: {
-      paddingVertical: 8,
-      paddingHorizontal: 12,
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingHorizontal: 16,
     },
     textoTentarNovamente: {
       color: cores.botao,
+      fontSize: 16,
       fontWeight: '600',
       textDecorationLine: 'underline',
     },
@@ -357,7 +360,7 @@ function criarEstilos(cores) {
       borderWidth: 1,
       borderColor: cores.borda,
       borderRadius: 8,
-      padding: 20,
+      padding: 24,
       marginBottom: 14,
       ...SOMBRA,
     },
@@ -371,13 +374,13 @@ function criarEstilos(cores) {
     data: {
       flex: 1,
       color: cores.acento,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '600',
       textAlign: 'left',
     },
     hora: {
       color: cores.textoSecundario,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '600',
       textAlign: 'right',
     },
@@ -386,7 +389,7 @@ function criarEstilos(cores) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
-      minHeight: 40,
+      minHeight: 48,
       paddingVertical: 8,
       borderBottomWidth: 1,
       borderBottomColor: cores.borda,
@@ -394,11 +397,11 @@ function criarEstilos(cores) {
     rotulo: {
       flex: 1,
       color: cores.textoSecundario,
-      fontSize: 14,
+      fontSize: 16,
     },
     valor: {
       color: cores.texto,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '600',
       textAlign: 'right',
     },
@@ -417,19 +420,19 @@ function criarEstilos(cores) {
     },
     rotuloRisco: {
       color: cores.texto,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '700',
       flexShrink: 1,
     },
     nivelNecessidade: {
       color: cores.sucesso,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '700',
       textAlign: 'right',
     },
     valorRisco: {
       color: cores.textoSecundario,
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: '600',
       textAlign: 'left',
     },

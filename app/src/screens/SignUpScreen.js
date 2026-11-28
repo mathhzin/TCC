@@ -81,6 +81,9 @@ export default function SignUpScreen({ navigation }) {
           </TouchableOpacity>
         </View>
         <Text style={estilos.titulo}>Criar conta</Text>
+        <Text style={estilos.instrucao}>
+          Informe seus dados para criar sua conta.
+        </Text>
 
         <View style={estilos.grupo}>
           <Text style={estilos.rotulo}>Tipo de conta</Text>
@@ -93,6 +96,8 @@ export default function SignUpScreen({ navigation }) {
                   tipo === item.chave && estilos.tipoBotaoSelecionado,
                 ]}
                 onPress={() => setTipo(item.chave)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: tipo === item.chave }}
                 activeOpacity={0.85}
               >
                 <Text
@@ -121,6 +126,7 @@ export default function SignUpScreen({ navigation }) {
             style={estilos.input}
             placeholder="Digite o nome completo"
             placeholderTextColor={cores.textoTerciario}
+            accessibilityLabel="Nome completo"
             value={nome}
             onChangeText={setNome}
           />
@@ -132,6 +138,7 @@ export default function SignUpScreen({ navigation }) {
             style={estilos.input}
             placeholder="000.000.000-00"
             placeholderTextColor={cores.textoTerciario}
+            accessibilityLabel="CPF"
             keyboardType="numeric"
             value={cpf}
             onChangeText={(valor) => setCpf(formatarCpf(valor))}
@@ -145,6 +152,7 @@ export default function SignUpScreen({ navigation }) {
             style={estilos.input}
             placeholder="••••••••"
             placeholderTextColor={cores.textoTerciario}
+            accessibilityLabel="Senha"
             secureTextEntry
             value={senha}
             onChangeText={setSenha}
@@ -157,6 +165,7 @@ export default function SignUpScreen({ navigation }) {
             style={estilos.input}
             placeholder="••••••••"
             placeholderTextColor={cores.textoTerciario}
+            accessibilityLabel="Confirmar senha"
             secureTextEntry
             value={confirmarSenha}
             onChangeText={setConfirmarSenha}
@@ -213,33 +222,39 @@ function criarEstilos(cores) {
       marginBottom: 16,
     },
     botaoVoltar: {
-      minHeight: 36,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,
     },
     textoVoltar: {
       color: cores.textoSecundario,
-      fontSize: 14,
+      fontSize: 16,
     },
     botaoTema: {
-      width: 40,
-      height: 40,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
     titulo: {
-      fontSize: 25,
+      fontSize: 30,
       fontWeight: '700',
       color: cores.texto,
       textAlign: 'left',
-      marginBottom: 24,
+      marginBottom: 8,
+    },
+    instrucao: {
+      color: cores.textoSecundario,
+      fontSize: 17,
+      lineHeight: 25,
+      marginBottom: 20,
     },
     grupo: {
       marginBottom: 18,
     },
     rotulo: {
-      fontSize: 14,
+      fontSize: 17,
       fontWeight: '600',
       color: cores.texto,
       marginBottom: 8,
@@ -250,7 +265,7 @@ function criarEstilos(cores) {
     },
     tipoBotao: {
       flex: 1,
-      minHeight: 46,
+      minHeight: 52,
       justifyContent: 'center',
       borderWidth: 1,
       borderColor: cores.bordaInput,
@@ -265,17 +280,17 @@ function criarEstilos(cores) {
     tipoTexto: {
       color: cores.textoSecundario,
       fontWeight: '500',
-      fontSize: 14,
+      fontSize: 16,
       textAlign: 'center',
     },
     tipoTextoSelecionado: {
       color: cores.botaoTexto,
     },
     ajuda: {
-      fontSize: 12.5,
+      fontSize: 15,
       color: cores.textoTerciario,
       marginBottom: 16,
-      lineHeight: 18,
+      lineHeight: 23,
     },
     input: {
       backgroundColor: cores.superficie,
@@ -283,29 +298,29 @@ function criarEstilos(cores) {
       borderColor: cores.bordaInput,
       borderRadius: 6,
       paddingHorizontal: 12,
-      minHeight: 48,
+      minHeight: 56,
       paddingVertical: 10,
-      fontSize: 16,
+      fontSize: 18,
       color: cores.texto,
     },
     botao: {
       backgroundColor: cores.botao,
       borderRadius: 6,
-      minHeight: 50,
+      minHeight: 58,
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: 8,
     },
     botaoTexto: {
       color: cores.botaoTexto,
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: '700',
     },
     link: {
       color: cores.textoSecundario,
       textAlign: 'center',
       marginTop: 20,
-      fontSize: 14,
+      fontSize: 16,
     },
     linkDestaque: {
       color: cores.texto,

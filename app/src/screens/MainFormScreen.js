@@ -8,22 +8,20 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { api } from '../api';
 import { formatarCpf } from '../utils';
 import { useTema } from '../context/ThemeContext';
 import { SOMBRA } from '../theme';
-import {
-  calcularInferenciaBayesiana,
-  executarTesteSanidadeRede,
-} from '../saude/inferenciaBayesiana';
+import { calcularInferenciaBayesiana } from '../saude/inferenciaBayesiana';
 
 const PERGUNTAS = [
   {
     chave: 'temperatura',
     rotulo: 'Temperatura',
-    placeholder: 'Ex.: 36.8',
+    placeholder: 'Ex.: 36,8',
   },
   {
     chave: 'pressao',
@@ -208,7 +206,9 @@ export default function MainFormScreen({ route, navigation }) {
   const ehCuidador = usuario.tipo === 'cuidador';
 
   const { cores, modoEscuro, alternarTema } = useTema();
-  const estilos = criarEstilos(cores);
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
+  const estilos = criarEstilos(cores, compacto);
   const renderizarNosPais = (nos, estiloColuna = estilos.grafoColunaPaiQuad) => nos.map((nodo) => (
     <View key={nodo.id} style={estiloColuna}>
       <View
@@ -251,25 +251,32 @@ export default function MainFormScreen({ route, navigation }) {
   const [respostas, setRespostas] = useState({});
   const [resultadoTeste, setResultadoTeste] = useState(null);
   const [grafoResultado, setGrafoResultado] = useState(null);
+  const [resultadosPorIdoso, setResultadosPorIdoso] = useState({});
   const [enviando, setEnviando] = useState(false);
   const [mostrarFormularioIdoso, setMostrarFormularioIdoso] = useState(false);
   const [modoCadastroIdoso, setModoCadastroIdoso] = useState('criar');
   const [novoIdoso, setNovoIdoso] = useState({ nome: '', cpf: '', senha: '' });
   const [criandoIdoso, setCriandoIdoso] = useState(false);
-  const [testeSanidade, setTesteSanidade] = useState(null);
   const envioEmAndamento = useRef(false);
   const ultimoEnvio = useRef(null);
-
-  function rodarTesteSanidade() {
-    const resultado = executarTesteSanidadeRede();
-    setTesteSanidade(resultado);
-  }
 
   useEffect(() => {
     if (ehCuidador) {
       carregarIdosos();
     }
   }, []);
+
+  useEffect(() => {
+    setRespostas({});
+    const resultadoDoIdoso = idosoSelecionado
+      ? resultadosPorIdoso[idosoSelecionado] || null
+      : null;
+    setResultadoTeste(resultadoDoIdoso);
+    setGrafoResultado(
+      resultadoDoIdoso ? montarGrafoBayesiano(resultadoDoIdoso) : null
+    );
+    ultimoEnvio.current = null;
+  }, [idosoSelecionado, resultadosPorIdoso]);
 
   async function carregarIdosos() {
     try {
@@ -320,8 +327,8 @@ export default function MainFormScreen({ route, navigation }) {
   }
 
   async function handleVincularIdosoExistente() {
-    if (!novoIdoso.cpf) {
-      Alert.alert('Atenção', 'Digite o CPF do idoso já cadastrado.');
+    if (!novoIdoso.cpf || !novoIdoso.senha) {
+      Alert.alert('Atenção', 'Digite o CPF e a senha do idoso já cadastrado.');
       return;
     }
 
@@ -329,6 +336,7 @@ export default function MainFormScreen({ route, navigation }) {
       setCriandoIdoso(true);
       const { usuario: idosoVinculado } = await api.vincularIdosoExistente({
         cpf: novoIdoso.cpf,
+        senha: novoIdoso.senha,
         cuidadorId: usuario.id,
         token,
       });
@@ -375,8 +383,12 @@ export default function MainFormScreen({ route, navigation }) {
 
       setResultadoTeste(inferencia);
       setGrafoResultado(montarGrafoBayesiano(inferencia));
+      setResultadosPorIdoso((atuais) => ({
+        ...atuais,
+        [idosoSelecionado]: inferencia,
+      }));
 
-      const registro = await api.salvarRespostas(
+      await api.salvarRespostas(
         idosoSelecionado,
         {
           ...respostas,
@@ -389,8 +401,6 @@ export default function MainFormScreen({ route, navigation }) {
         assinatura: assinaturaEnvio,
         horario: Date.now(),
       };
-      console.log('Resposta salva com sucesso:', registro);
-
       Alert.alert(
         'Sucesso',
         `Resultado calculado e salvo com sucesso!\n\nNecessidade de atendimento: ${inferencia.classificacao.replace('necessidade de atendimento ', '')}`
@@ -399,8 +409,6 @@ export default function MainFormScreen({ route, navigation }) {
       setRespostas({});
 
     } catch (erro) {
-      console.error('ERRO AO ENVIAR/SALVAR:', erro);
-
       Alert.alert(
         'Erro',
         `Não foi possível salvar as respostas.\n\n${erro.message}`
@@ -458,7 +466,7 @@ export default function MainFormScreen({ route, navigation }) {
       <ScrollView contentContainerStyle={estilos.container}>
         <Text style={estilos.saudacao}>Olá, {usuario.nome.split(' ')[0]}</Text>
         <Text style={estilos.subtitulo}>
-          Preencha o questionário
+          Para iniciar, preencha os campos abaixo com as medidas de saúde e clique em "Enviar".
         </Text>
 
         {ehCuidador && (
@@ -560,6 +568,7 @@ export default function MainFormScreen({ route, navigation }) {
                       style={estilos.inputIdoso}
                       placeholder="Nome completo"
                       placeholderTextColor={cores.textoTerciario}
+                      accessibilityLabel="Nome completo"
                       value={novoIdoso.nome}
                       onChangeText={(valor) =>
                         setNovoIdoso((atual) => ({ ...atual, nome: valor }))
@@ -569,6 +578,7 @@ export default function MainFormScreen({ route, navigation }) {
                       style={estilos.inputIdoso}
                       placeholder="CPF"
                       placeholderTextColor={cores.textoTerciario}
+                      accessibilityLabel="CPF do idoso"
                       keyboardType="numeric"
                       value={novoIdoso.cpf}
                       onChangeText={(valor) =>
@@ -583,6 +593,7 @@ export default function MainFormScreen({ route, navigation }) {
                       style={estilos.inputIdoso}
                       placeholder="Senha"
                       placeholderTextColor={cores.textoTerciario}
+                      accessibilityLabel="Senha do idoso"
                       secureTextEntry
                       value={novoIdoso.senha}
                       onChangeText={(valor) =>
@@ -618,6 +629,7 @@ export default function MainFormScreen({ route, navigation }) {
                       style={estilos.inputIdoso}
                       placeholder="CPF do idoso já cadastrado"
                       placeholderTextColor={cores.textoTerciario}
+                      accessibilityLabel="CPF do idoso já cadastrado"
                       keyboardType="numeric"
                       value={novoIdoso.cpf}
                       onChangeText={(valor) =>
@@ -627,6 +639,17 @@ export default function MainFormScreen({ route, navigation }) {
                         }))
                       }
                       maxLength={14}
+                    />
+                    <TextInput
+                      style={estilos.inputIdoso}
+                      placeholder="Senha do idoso"
+                      placeholderTextColor={cores.textoTerciario}
+                      accessibilityLabel="Senha do idoso"
+                      secureTextEntry
+                      value={novoIdoso.senha}
+                      onChangeText={(valor) =>
+                        setNovoIdoso((atual) => ({ ...atual, senha: valor }))
+                      }
                     />
 
                     <View style={estilos.acoesFormularioIdoso}>
@@ -679,133 +702,41 @@ export default function MainFormScreen({ route, navigation }) {
         </TouchableOpacity>
 
         <View style={estilos.cartao}>
-          <Text style={estilos.cartaoTitulo}>Questionário</Text>
-
-          {resultadoTeste && (
-            <View style={estilos.resultadoTeste}>
-              <Text style={estilos.resultadoTitulo}>Resultado do teste</Text>
-              <Text style={estilos.resultadoTexto}>
-                Estado clínico geral: {resultadoTeste.indicadorGeral}
-              </Text>
-              <Text style={estilos.resultadoTexto}>
-                Vulnerabilidade clínica: {resultadoTeste.probabilidadeVulnerabilidadeClinica.alta >= resultadoTeste.probabilidadeVulnerabilidadeClinica.baixa ? 'alta' : 'baixa'}
-              </Text>
-              <Text style={estilos.resultadoTexto}>
-                Necessidade de atendimento médico: {resultadoTeste.classificacao.replace('necessidade de atendimento ', '')}
-              </Text>
-
-              {grafoResultado && (
-                <View style={estilos.grafoContainer}>
-                  <Text style={estilos.grafoTitulo}>Grafo</Text>
-
-                  <View style={estilos.grafoArea}>
-                    <View style={estilos.grafoLinhaPais}>
-                      {renderizarNosPais(grafoResultado.nosCardio, estilos.grafoColunaPai)}
-                    </View>
-                    {renderizarNoFilho(grafoResultado.noCardio)}
-
-                    <View style={estilos.grafoEspaco} />
-                    <Text style={estilos.grafoLegendaGrupo}>
-                      Pais do estado clínico geral
-                    </Text>
-                    <View style={estilos.grafoLinhaPais}>
-                      {renderizarNosPais(grafoResultado.nosGerais)}
-                    </View>
-                    {renderizarNoFilho(grafoResultado.noEstadoClinicoGeral)}
-
-                    <View style={estilos.grafoEspaco} />
-                    <Text style={estilos.grafoLegendaGrupo}>
-                      Pais da vulnerabilidade clínica
-                    </Text>
-                    <View style={estilos.grafoLinhaPais}>
-                      {renderizarNosPais(grafoResultado.nosCondicoes, estilos.grafoColunaPai)}
-                    </View>
-                    {renderizarNoFilho(grafoResultado.noVulnerabilidadeClinica)}
-
-                    <View style={estilos.grafoEspaco} />
-                    <Text style={estilos.grafoLegendaGrupo}>
-                      Pais da necessidade de atendimento médico
-                    </Text>
-                    <View style={estilos.grafoLinhaPais}>
-                      {renderizarNosPais([
-                        grafoResultado.noEstadoClinicoGeral,
-                        grafoResultado.noVulnerabilidadeClinica,
-                      ], estilos.grafoColunaPaiDuo)}
-                    </View>
-                    {renderizarNoFilho(grafoResultado.noNecessidadeAvaliacao)}
-                  </View>
-
-                  <View style={estilos.grafoBarraLabel}>
-                    <Text style={estilos.grafoBarraLabelTexto}>
-                      Alta {grafoResultado.probabilidade.alta}%
-                    </Text>
-                    <Text style={estilos.grafoBarraLabelTexto}>
-                      Moderada {grafoResultado.probabilidade.moderada}%
-                    </Text>
-                    <Text style={estilos.grafoBarraLabelTexto}>
-                      Baixa {grafoResultado.probabilidade.baixa}%
-                    </Text>
-                  </View>
-                  <View style={estilos.grafoBarraContainer}>
-                    <View
-                      style={[
-                        estilos.grafoBarraSegmento,
-                        { flex: Math.max(grafoResultado.probabilidade.alta, 0.001), backgroundColor: '#e74c3c' },
-                      ]}
-                    />
-                    <View
-                      style={[
-                        estilos.grafoBarraSegmento,
-                        { flex: Math.max(grafoResultado.probabilidade.moderada, 0.001), backgroundColor: '#f1c40f' },
-                      ]}
-                    />
-                    <View
-                      style={[
-                        estilos.grafoBarraSegmento,
-                        { flex: Math.max(grafoResultado.probabilidade.baixa, 0.001), backgroundColor: '#2ecc71' },
-                      ]}
-                    />
-                  </View>
-                </View>
-              )}
-
-              {Object.entries(resultadoTeste.status).map(([chave, valor]) => {
-                const valorFormatado = valor === null
-                  ? 'Não informado'
-                  : `${valor.charAt(0).toLocaleUpperCase('pt-BR')}${valor.slice(1)}`;
-
-                return (
-                  <Text key={chave} style={estilos.resultadoStatus}>
-                    {ROTULOS_STATUS[chave] || chave}: {valorFormatado}
-                  </Text>
-                );
-              })}
-
-              <Text style={estilos.resultadoDescricao}>{resultadoTeste.descricao}</Text>
-            </View>
-          )}
-
-          
+          <Text style={estilos.cartaoTitulo}>Medidas de saúde</Text>
 
           <View style={estilos.tabela}>
-            <View style={estilos.linhaCabecalho}>
-              <Text style={estilos.colunaCabecalhoPergunta}>Pergunta</Text>
-              <Text style={estilos.colunaCabecalhoResposta}>Resposta</Text>
-            </View>
+            {!compacto && (
+              <View style={estilos.linhaCabecalho}>
+                <Text style={estilos.colunaCabecalhoPergunta}>Pergunta</Text>
+                <Text style={estilos.colunaCabecalhoResposta}>Resposta</Text>
+              </View>
+            )}
 
             {PERGUNTAS.map((pergunta, indice) => (
               <View
                 key={pergunta.chave}
                 style={[
                   estilos.linha,
+                  compacto && estilos.linhaCompacta,
                   indice % 2 === 1 && estilos.linhaAlternada,
                 ]}
               >
-                <Text style={estilos.colunaPergunta}>{pergunta.rotulo}</Text>
+                <Text
+                  style={[
+                    estilos.colunaPergunta,
+                    compacto && estilos.colunaPerguntaCompacta,
+                  ]}
+                >
+                  {pergunta.rotulo}
+                </Text>
                 <TextInput
-                  style={estilos.colunaResposta}
+                  style={[
+                    estilos.colunaResposta,
+                    compacto && estilos.colunaRespostaCompacta,
+                  ]}
                   placeholder={pergunta.placeholder}
                   placeholderTextColor={cores.textoTerciario}
+                  accessibilityLabel={pergunta.rotulo}
                   value={respostas[pergunta.chave] || ''}
                   onChangeText={(valor) => atualizarResposta(pergunta.chave, valor)}
                 />
@@ -813,17 +744,29 @@ export default function MainFormScreen({ route, navigation }) {
             ))}
           </View>
 
-          <Text style={estilos.subtituloCondicoes}>Condições clínicas</Text>
+          <Text style={estilos.subtituloCondicoes}>Condições de saúde</Text>
+          <Text style={estilos.ajudaCondicoes}>
+            Tem alguma destas condições? Marque Sim ou Não. Se não souber,
+            deixe sem resposta.
+          </Text>
           <View style={estilos.tabela}>
             {CONDICOES_CLINICAS.map((condicao, indice) => (
               <View
                 key={condicao.chave}
                 style={[
                   estilos.linhaCondicao,
+                  compacto && estilos.linhaCondicaoCompacta,
                   indice % 2 === 1 && estilos.linhaAlternada,
                 ]}
               >
-                <Text style={estilos.colunaPergunta}>{condicao.rotulo}</Text>
+                <Text
+                  style={[
+                    estilos.colunaPergunta,
+                    compacto && estilos.colunaPerguntaCompacta,
+                  ]}
+                >
+                  {condicao.rotulo}
+                </Text>
                 <View style={estilos.opcoesCondicao}>
                   {['sim', 'nao'].map((valor) => {
                     const selecionado = respostas[condicao.chave] === valor;
@@ -834,7 +777,10 @@ export default function MainFormScreen({ route, navigation }) {
                           estilos.opcaoCondicao,
                           selecionado && estilos.opcaoCondicaoSelecionada,
                         ]}
-                        onPress={() => atualizarResposta(condicao.chave, valor)}
+                        onPress={() => atualizarResposta(
+                          condicao.chave,
+                          selecionado ? null : valor
+                        )}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: selecionado }}
                         accessibilityLabel={`${condicao.rotulo}: ${valor === 'sim' ? 'Sim' : 'Não'}`}
@@ -868,12 +814,116 @@ export default function MainFormScreen({ route, navigation }) {
             <Text style={estilos.botaoTexto}>Enviar respostas</Text>
           )}
         </TouchableOpacity>
+
+        {resultadoTeste && (
+          <View style={estilos.resultadoTeste}>
+            <Text style={estilos.resultadoTitulo}>Resultado do teste</Text>
+            <Text style={estilos.resultadoTexto}>
+              Estado clínico geral: {resultadoTeste.indicadorGeral}
+            </Text>
+            <Text style={estilos.resultadoTexto}>
+              Vulnerabilidade clínica: {resultadoTeste.probabilidadeVulnerabilidadeClinica.alta >= resultadoTeste.probabilidadeVulnerabilidadeClinica.baixa ? 'alta' : 'baixa'}
+            </Text>
+            <Text style={estilos.resultadoTexto}>
+              Necessidade de atendimento médico: {resultadoTeste.classificacao.replace('necessidade de atendimento ', '')}
+            </Text>
+
+            {Object.entries(resultadoTeste.status).map(([chave, valor]) => {
+              const valorFormatado = valor === null
+                ? 'Não informado'
+                : `${valor.charAt(0).toLocaleUpperCase('pt-BR')}${valor.slice(1)}`;
+
+              return (
+                <Text key={chave} style={estilos.resultadoStatus}>
+                  {ROTULOS_STATUS[chave] || chave}: {valorFormatado}
+                </Text>
+              );
+            })}
+
+            <Text style={estilos.resultadoDescricao}>{resultadoTeste.descricao}</Text>
+          </View>
+        )}
+
+        {grafoResultado && (
+          <View style={estilos.grafoContainer}>
+            <Text style={estilos.grafoTitulo}>Resumo da avaliação</Text>
+
+            <View style={estilos.grafoArea}>
+              <View style={estilos.grafoLinhaPais}>
+                {renderizarNosPais(grafoResultado.nosCardio, estilos.grafoColunaPai)}
+              </View>
+              {renderizarNoFilho(grafoResultado.noCardio)}
+
+              <View style={estilos.grafoEspaco} />
+              <Text style={estilos.grafoLegendaGrupo}>
+                Estado clínico geral
+              </Text>
+              <View style={estilos.grafoLinhaPais}>
+                {renderizarNosPais(grafoResultado.nosGerais)}
+              </View>
+              {renderizarNoFilho(grafoResultado.noEstadoClinicoGeral)}
+
+              <View style={estilos.grafoEspaco} />
+              <Text style={estilos.grafoLegendaGrupo}>
+                Vulnerabilidade clínica
+              </Text>
+              <View style={estilos.grafoLinhaPais}>
+                {renderizarNosPais(grafoResultado.nosCondicoes, estilos.grafoColunaPai)}
+              </View>
+              {renderizarNoFilho(grafoResultado.noVulnerabilidadeClinica)}
+
+              <View style={estilos.grafoEspaco} />
+              <Text style={estilos.grafoLegendaGrupo}>
+                Necessidade de atendimento médico
+              </Text>
+              <View style={estilos.grafoLinhaPais}>
+                {renderizarNosPais([
+                  grafoResultado.noEstadoClinicoGeral,
+                  grafoResultado.noVulnerabilidadeClinica,
+                ], estilos.grafoColunaPaiDuo)}
+              </View>
+              {renderizarNoFilho(grafoResultado.noNecessidadeAvaliacao)}
+            </View>
+
+            <View style={estilos.grafoBarraLabel}>
+              <Text style={estilos.grafoBarraLabelTexto}>
+                Alta {grafoResultado.probabilidade.alta}%
+              </Text>
+              <Text style={estilos.grafoBarraLabelTexto}>
+                Moderada {grafoResultado.probabilidade.moderada}%
+              </Text>
+              <Text style={estilos.grafoBarraLabelTexto}>
+                Baixa {grafoResultado.probabilidade.baixa}%
+              </Text>
+            </View>
+            <View style={estilos.grafoBarraContainer}>
+              <View
+                style={[
+                  estilos.grafoBarraSegmento,
+                  { flex: Math.max(grafoResultado.probabilidade.alta, 0.001), backgroundColor: '#e74c3c' },
+                ]}
+              />
+              <View
+                style={[
+                  estilos.grafoBarraSegmento,
+                  { flex: Math.max(grafoResultado.probabilidade.moderada, 0.001), backgroundColor: '#f1c40f' },
+                ]}
+              />
+              <View
+                style={[
+                  estilos.grafoBarraSegmento,
+                  { flex: Math.max(grafoResultado.probabilidade.baixa, 0.001), backgroundColor: '#2ecc71' },
+                ]}
+              />
+            </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
 }
 
-function criarEstilos(cores) {
+function criarEstilos(cores, compacto) {
   return StyleSheet.create({
     tela: {
       flex: 1,
@@ -913,8 +963,8 @@ function criarEstilos(cores) {
       gap: 6,
     },
     botaoTema: {
-      width: 36,
-      height: 36,
+      width: 44,
+      height: 44,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -925,39 +975,38 @@ function criarEstilos(cores) {
     },
     botaoSairArea: {
       minWidth: 34,
-      height: 36,
+      height: 44,
       alignItems: 'center',
       justifyContent: 'center',
       marginLeft: 2,
     },
     container: {
       width: '100%',
-      maxWidth: 960,
-      alignSelf: 'center',
-      paddingHorizontal: 24,
-      paddingTop: 24,
+      paddingHorizontal: compacto ? 12 : 24,
+      paddingTop: compacto ? 16 : 24,
       paddingBottom: 48,
     },
     saudacao: {
-      fontSize: 25,
+      fontSize: 30,
       fontWeight: '700',
       color: cores.texto,
     },
     subtitulo: {
-      fontSize: 15,
+      fontSize: 18,
+      lineHeight: 27,
       color: cores.textoSecundario,
       marginBottom: 24,
     },
     rotulo: {
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: '600',
       color: cores.texto,
       marginBottom: 8,
     },
     ajuda: {
-      fontSize: 14,
+      fontSize: 16,
       color: cores.textoTerciario,
-      lineHeight: 20,
+      lineHeight: 24,
     },
     secaoIdoso: {
       marginBottom: 22,
@@ -967,7 +1016,7 @@ function criarEstilos(cores) {
       flexWrap: 'wrap',
     },
     chipIdoso: {
-      minHeight: 40,
+      minHeight: 48,
       justifyContent: 'center',
       paddingVertical: 8,
       paddingHorizontal: 14,
@@ -985,7 +1034,7 @@ function criarEstilos(cores) {
     chipIdosoTexto: {
       color: cores.textoSecundario,
       fontWeight: '600',
-      fontSize: 14,
+      fontSize: 16,
     },
     chipIdosoTextoSelecionado: {
       color: cores.botaoTexto,
@@ -995,12 +1044,12 @@ function criarEstilos(cores) {
       borderRadius: 8,
       borderWidth: 1,
       borderColor: cores.borda,
-      padding: 20,
+      padding: compacto ? 14 : 20,
       marginBottom: 22,
       ...SOMBRA,
     },
     cartaoTitulo: {
-      fontSize: 17,
+      fontSize: 20,
       fontWeight: '700',
       color: cores.texto,
       marginBottom: 12,
@@ -1035,19 +1084,20 @@ function criarEstilos(cores) {
     },
     atalhoHistoricoDescricao: {
       color: cores.textoSecundario,
-      fontSize: 13,
+      fontSize: 15,
     },
     botaoAdicionar: {
       marginTop: 12,
+      minHeight: 48,
       backgroundColor: cores.botao,
       borderRadius: 6,
-      paddingVertical: 10,
+      paddingVertical: 12,
       paddingHorizontal: 12,
       alignItems: 'center',
     },
     botaoAdicionarTexto: {
       color: cores.botaoTexto,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '600',
     },
     formularioIdoso: {
@@ -1064,7 +1114,8 @@ function criarEstilos(cores) {
     botaoOpcao: {
       flex: 1,
       alignItems: 'center',
-      paddingVertical: 10,
+      minHeight: 48,
+      paddingVertical: 12,
       borderRadius: 6,
       borderWidth: 1,
       borderColor: cores.borda,
@@ -1076,7 +1127,7 @@ function criarEstilos(cores) {
     },
     botaoOpcaoTexto: {
       color: cores.textoSecundario,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '600',
     },
     botaoOpcaoTextoAtivo: {
@@ -1087,9 +1138,9 @@ function criarEstilos(cores) {
       borderColor: cores.bordaInput,
       borderRadius: 6,
       paddingHorizontal: 10,
-      minHeight: 46,
+      minHeight: 52,
       paddingVertical: 9,
-      fontSize: 15,
+      fontSize: 18,
       color: cores.texto,
       backgroundColor: cores.superficie,
     },
@@ -1100,7 +1151,8 @@ function criarEstilos(cores) {
     },
     botaoCancelar: {
       flex: 1,
-      paddingVertical: 10,
+      minHeight: 48,
+      paddingVertical: 12,
       borderRadius: 6,
       backgroundColor: cores.superficie,
       borderWidth: 1,
@@ -1109,19 +1161,20 @@ function criarEstilos(cores) {
     },
     botaoCancelarTexto: {
       color: cores.texto,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '600',
     },
     botaoConfirmar: {
       flex: 1,
-      paddingVertical: 10,
+      minHeight: 48,
+      paddingVertical: 12,
       borderRadius: 6,
       backgroundColor: cores.sucesso,
       alignItems: 'center',
     },
     botaoConfirmarTexto: {
       color: '#fff',
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '600',
     },
     resultadoTeste: {
@@ -1133,13 +1186,13 @@ function criarEstilos(cores) {
       marginBottom: 16,
     },
     resultadoTitulo: {
-      fontSize: 17,
+      fontSize: 20,
       fontWeight: '700',
       color: cores.texto,
       marginBottom: 8,
     },
     resultadoTexto: {
-      fontSize: 14,
+      fontSize: 16,
       color: cores.texto,
       marginBottom: 4,
     },
@@ -1148,7 +1201,7 @@ function criarEstilos(cores) {
       fontWeight: '700',
     },
     resultadoStatus: {
-      fontSize: 13,
+      fontSize: 15,
       color: cores.textoSecundario,
       marginTop: 2,
     },
@@ -1208,11 +1261,17 @@ function criarEstilos(cores) {
       minWidth: 0,
     },
     subtituloCondicoes: {
-      fontSize: 14,
+      fontSize: 20,
       fontWeight: '700',
       color: cores.texto,
       marginTop: 18,
-      marginBottom: 8,
+      marginBottom: 4,
+    },
+    ajudaCondicoes: {
+      fontSize: 16,
+      lineHeight: 24,
+      color: cores.textoSecundario,
+      marginBottom: 10,
     },
     linhaCondicao: {
       minHeight: 54,
@@ -1223,13 +1282,18 @@ function criarEstilos(cores) {
       justifyContent: 'space-between',
       gap: 8,
     },
+    linhaCondicaoCompacta: {
+      alignItems: 'flex-start',
+      flexDirection: 'column',
+      gap: 6,
+    },
     opcoesCondicao: {
       flexDirection: 'row',
       gap: 6,
     },
     opcaoCondicao: {
-      minWidth: 58,
-      minHeight: 36,
+      minWidth: 76,
+      minHeight: 48,
       paddingHorizontal: 10,
       borderRadius: 6,
       borderWidth: 1,
@@ -1244,7 +1308,7 @@ function criarEstilos(cores) {
     },
     opcaoCondicaoTexto: {
       color: cores.texto,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '600',
     },
     opcaoCondicaoTextoSelecionada: {
@@ -1286,12 +1350,12 @@ function criarEstilos(cores) {
       alignSelf: 'center',
     },
     grafoNoTexto: {
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: '700',
       textAlign: 'center',
     },
     grafoNoTextoPequeno: {
-      fontSize: 10,
+      fontSize: 13,
       fontWeight: '700',
       textAlign: 'center',
     },
@@ -1302,14 +1366,14 @@ function criarEstilos(cores) {
       letterSpacing: 0.3,
     },
     grafoNoValor: {
-      fontSize: 11,
+      fontSize: 13,
       marginTop: 3,
       textAlign: 'center',
       textTransform: 'capitalize',
       fontWeight: '500',
     },
     grafoNoValorPequeno: {
-      fontSize: 10,
+      fontSize: 12,
       marginTop: 2,
       textAlign: 'center',
       textTransform: 'capitalize',
@@ -1323,7 +1387,7 @@ function criarEstilos(cores) {
       fontWeight: '700',
     },
     grafoLegendaGrupo: {
-      fontSize: 11,
+      fontSize: 14,
       fontWeight: '700',
       color: cores.textoSecundario,
       textAlign: 'center',
@@ -1331,8 +1395,6 @@ function criarEstilos(cores) {
       textTransform: 'uppercase',
       letterSpacing: 0.5,
     },
-    // Conector no estilo "edge" de grafo: linha fina cinza neutra + seta,
-    // sem cor de status (igual às arestas cinzas do vis.js).
     grafoConector: {
       alignItems: 'center',
       marginTop: 3,
@@ -1361,7 +1423,7 @@ function criarEstilos(cores) {
       marginBottom: 4,
     },
     grafoBarraLabelTexto: {
-      fontSize: 11,
+      fontSize: 14,
       fontWeight: '700',
       color: cores.textoSecundario,
     },
@@ -1449,6 +1511,11 @@ function criarEstilos(cores) {
       borderBottomWidth: 1,
       borderBottomColor: cores.borda,
     },
+    linhaCompacta: {
+      alignItems: 'stretch',
+      flexDirection: 'column',
+      gap: 6,
+    },
     linhaAlternada: {
       backgroundColor: cores.destaqueFundo,
     },
@@ -1456,9 +1523,13 @@ function criarEstilos(cores) {
       width: '46%',
       minWidth: 0,
       paddingRight: 6,
-      fontSize: 13,
+      fontSize: 16,
       color: cores.texto,
       fontWeight: '500',
+    },
+    colunaPerguntaCompacta: {
+      width: '100%',
+      paddingRight: 0,
     },
     colunaResposta: {
       width: '54%',
@@ -1467,23 +1538,26 @@ function criarEstilos(cores) {
       borderWidth: 1,
       borderColor: cores.bordaInput,
       borderRadius: 6,
-      minHeight: 42,
+      minHeight: 52,
       paddingHorizontal: 10,
       paddingVertical: 7,
-      fontSize: 14,
+      fontSize: 18,
       color: cores.texto,
       backgroundColor: cores.superficie,
+    },
+    colunaRespostaCompacta: {
+      width: '100%',
     },
     botao: {
       backgroundColor: cores.acento,
       borderRadius: 6,
-      minHeight: 52,
+      minHeight: 60,
       alignItems: 'center',
       justifyContent: 'center',
     },
     botaoTexto: {
       color: '#fff',
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: '700',
     },
   });

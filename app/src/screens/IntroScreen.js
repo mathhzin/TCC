@@ -5,32 +5,15 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTema } from '../context/ThemeContext';
 
-const FUNCOES = [
-  {
-    icone: 'clipboard-text-outline',
-    texto: 'Registrar temperatura, pressão, frequência cardíaca e outros sinais vitais.',
-  },
-  {
-    icone: 'chart-box-outline',
-    texto: 'Estimar o estado clínico geral e a necessidade de atendimento médico com base nos sinais vitais e nas condições clínicas informadas.',
-  },
-  {
-    icone: 'history',
-    texto: 'Consultar registros anteriores e acompanhar as informações ao longo do tempo.',
-  },
-  {
-    icone: 'account-multiple-outline',
-    texto: 'Cuidadores podem acompanhar as pessoas idosas vinculadas à conta.',
-  },
-];
-
 export default function IntroScreen({ navigation }) {
   const { cores, modoEscuro, alternarTema } = useTema();
-  const estilos = criarEstilos(cores, modoEscuro);
+  const { width } = useWindowDimensions();
+  const estilos = criarEstilos(cores, width < 600);
 
   return (
     <ScrollView
@@ -69,8 +52,7 @@ export default function IntroScreen({ navigation }) {
       <View style={estilos.apresentacao}>
         <Text style={estilos.titulo}>Acompanhamento da saúde do idoso</Text>
         <Text style={estilos.descricao}>
-          Registre sinais vitais, consulte avaliações anteriores e acompanhe as
-          informações de saúde junto com seu cuidador.
+          Registre sinais vitais e acompanhe os resultados.
         </Text>
       </View>
 
@@ -78,6 +60,8 @@ export default function IntroScreen({ navigation }) {
         <TouchableOpacity
           style={estilos.botaoPrincipal}
           onPress={() => navigation.navigate('Login')}
+          accessibilityRole="button"
+          accessibilityLabel="Entrar na minha conta"
           activeOpacity={0.85}
         >
           <Text style={estilos.botaoPrincipalTexto}>Entrar</Text>
@@ -86,24 +70,11 @@ export default function IntroScreen({ navigation }) {
         <TouchableOpacity
           style={estilos.botaoSecundario}
           onPress={() => navigation.navigate('Cadastro')}
+          accessibilityRole="button"
           activeOpacity={0.85}
         >
-          <Text style={estilos.botaoSecundarioTexto}>Criar uma conta</Text>
+          <Text style={estilos.botaoSecundarioTexto}>Criar conta</Text>
         </TouchableOpacity>
-      </View>
-
-      <View style={estilos.funcoes}>
-        <Text style={estilos.tituloSecao}>O que você pode fazer</Text>
-        {FUNCOES.map((funcao) => (
-          <View key={funcao.texto} style={estilos.funcao}>
-            <MaterialCommunityIcons
-              name={funcao.icone}
-              size={21}
-              color={estilos.funcaoIcone.color}
-            />
-            <Text style={estilos.funcaoTexto}>{funcao.texto}</Text>
-          </View>
-        ))}
       </View>
 
       <View style={estilos.aviso}>
@@ -113,32 +84,29 @@ export default function IntroScreen({ navigation }) {
           color={estilos.avisoIcone.color}
         />
         <Text style={estilos.avisoTexto}>
-          O resultado é informativo e não substitui avaliação profissional. Em
-          caso de urgência, procure um serviço de saúde.
+          Este aplicativo não substitui um profissional de saúde. Em caso de
+          urgência, procure atendimento.
         </Text>
       </View>
     </ScrollView>
   );
 }
 
-function criarEstilos(cores, modoEscuro) {
-  const destaque = modoEscuro ? '#69C7B4' : '#147D6E';
-
+function criarEstilos(cores, compacto) {
   return StyleSheet.create({
     tela: {
       flex: 1,
       backgroundColor: cores.fundo,
     },
     conteudo: {
+      flexGrow: 1,
       width: '100%',
-      maxWidth: 720,
-      alignSelf: 'center',
-      paddingHorizontal: 28,
-      paddingTop: 20,
+      paddingHorizontal: compacto ? 20 : 48,
+      paddingTop: compacto ? 20 : 32,
       paddingBottom: 40,
     },
     cabecalho: {
-      minHeight: 44,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -148,7 +116,7 @@ function criarEstilos(cores, modoEscuro) {
     },
     nomeApp: {
       color: cores.acento,
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: '700',
       letterSpacing: 0.6,
     },
@@ -157,8 +125,8 @@ function criarEstilos(cores, modoEscuro) {
       alignItems: 'center',
     },
     botaoTema: {
-      width: 40,
-      height: 40,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -166,25 +134,23 @@ function criarEstilos(cores, modoEscuro) {
       marginBottom: 22,
     },
     titulo: {
-      maxWidth: 600,
       color: cores.texto,
-      fontSize: 30,
-      lineHeight: 38,
+      fontSize: compacto ? 28 : 36,
+      lineHeight: compacto ? 36 : 44,
       fontWeight: '700',
       marginBottom: 14,
     },
     descricao: {
-      maxWidth: 590,
       color: cores.textoSecundario,
-      fontSize: 17,
-      lineHeight: 26,
+      fontSize: 19,
+      lineHeight: 29,
     },
     acoes: {
       gap: 8,
-      marginBottom: 34,
+      marginBottom: 28,
     },
     botaoPrincipal: {
-      minHeight: 52,
+      minHeight: 60,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -195,11 +161,11 @@ function criarEstilos(cores, modoEscuro) {
     },
     botaoPrincipalTexto: {
       color: '#fff',
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: '700',
     },
     botaoSecundario: {
-      minHeight: 46,
+      minHeight: 58,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 16,
@@ -209,34 +175,8 @@ function criarEstilos(cores, modoEscuro) {
     },
     botaoSecundarioTexto: {
       color: cores.texto,
-      fontSize: 15,
-      fontWeight: '600',
-    },
-    funcoes: {
-      marginBottom: 22,
-    },
-    tituloSecao: {
-      color: cores.texto,
       fontSize: 18,
-      fontWeight: '700',
-      marginBottom: 10,
-    },
-    funcao: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 12,
-      paddingVertical: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: cores.borda,
-    },
-    funcaoIcone: {
-      color: destaque,
-    },
-    funcaoTexto: {
-      flex: 1,
-      color: cores.textoSecundario,
-      fontSize: 15,
-      lineHeight: 23,
+      fontWeight: '600',
     },
     aviso: {
       flexDirection: 'row',
@@ -252,8 +192,8 @@ function criarEstilos(cores, modoEscuro) {
     avisoTexto: {
       flex: 1,
       color: cores.textoTerciario,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: 15,
+      lineHeight: 23,
     },
   });
 }
