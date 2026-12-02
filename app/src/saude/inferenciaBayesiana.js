@@ -151,19 +151,19 @@ function montarRedeBayesiana() {
       id: 'hipertensao_arterial',
       states: ['ausente', 'presente'],
       parents: [],
-      cpt: { presente: 0.2875, ausente: 0.7125 },
+      cpt: { ausente: 0.2875, presente: 0.7125 },
     },
     insuficiencia_cardiaca: {
       id: 'insuficiencia_cardiaca',
       states: ['ausente', 'presente'],
       parents: [],
-      cpt: { presente: 0.815, ausente: 0.185 },
+      cpt: { ausente: 0.815, presente: 0.185 },
     },
     diabetes_mellitus: {
       id: 'diabetes_mellitus',
       states: ['ausente', 'presente'],
       parents: [],
-      cpt: { presente: 0.65, ausente: 0.35 },
+      cpt: { ausente: 0.65, presente: 0.35 },
     },
     estado_cardiorrespiratorio: {
       id: 'estado_cardiorrespiratorio',
