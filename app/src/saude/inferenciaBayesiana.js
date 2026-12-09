@@ -50,7 +50,7 @@ function classificarTemperatura(valor) {
     return 'alterada';
   }
 
-  if (numero >= 36.5 && numero <= 37.2) {
+  if (numero >= 36 && numero <= 37.5) {
     return 'normal';
   }
 
@@ -62,7 +62,7 @@ function classificarPressao(sistolica, diastolica) {
     return null;
   }
 
-  if (sistolica > 130 || diastolica > 80 || sistolica < 90 || diastolica < 60) {
+  if (sistolica > 140 || diastolica > 90 || sistolica < 90 || diastolica < 60) {
     return 'alterada';
   }
 
@@ -191,7 +191,7 @@ function montarRedeBayesiana() {
         { when: { estado_cardiorrespiratorio: 'normal', glicemia: 'normal', temperatura: 'alterado', pressao: 'alterado' }, then: { normal: 0.5625, alterado: 0.4375 } },
         { when: { estado_cardiorrespiratorio: 'normal', glicemia: 'alterado', temperatura: 'normal', pressao: 'normal' }, then: { normal: 0.6875, alterado: 0.3125 } },
         { when: { estado_cardiorrespiratorio: 'normal', glicemia: 'alterado', temperatura: 'normal', pressao: 'alterado' }, then: { normal: 0.5250, alterado: 0.4750 } },
-        { when: { estado_cardiorrespiratorio: 'normal', glicemia: 'alterado', temperatura: 'alterado', pressao: 'normal' }, then: { normal: 0.6125, alterado: 0.3875 } },
+        { when: { estado_cardiorrespiratorio: 'normal', glicemia: 'alterado', temperatura: 'alterado', pressao: 'normal' }, then: { normal: 0.5125, alterado: 0.4875 } },
         { when: { estado_cardiorrespiratorio: 'normal', glicemia: 'alterado', temperatura: 'alterado', pressao: 'alterado' }, then: { normal: 0.2800, alterado: 0.7200 } },
         { when: { estado_cardiorrespiratorio: 'alterado', glicemia: 'normal', temperatura: 'normal', pressao: 'normal' }, then: { normal: 0.4550, alterado: 0.5450 } },
         { when: { estado_cardiorrespiratorio: 'alterado', glicemia: 'normal', temperatura: 'normal', pressao: 'alterado' }, then: { normal: 0.3125, alterado: 0.6875 } },
@@ -233,7 +233,7 @@ function montarRedeBayesiana() {
 }
 
 function probabilidadeEmPercentual(resultado, no, estado) {
-  return Math.round(Number(resultado[no][estado] || 0) * 100);
+  return Number((Number(resultado[no][estado] || 0) * 100).toFixed(2));
 }
 
 
